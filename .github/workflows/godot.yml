@@ -85,6 +85,10 @@ jobs:
           echo "== cmdline-tools"; ls /usr/lib/android-sdk/cmdline-tools
           echo "== platforms"; ls /usr/lib/android-sdk/platforms
           echo "== templates"; ls ~/.local/share/godot/export_templates/4.3.stable | head -30
+      - name: Aktifkan ETC2 ASTC
+        run: |
+          grep -q import_etc2_astc game/project.godot || sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' game/project.godot
+          grep -n -A4 "rendering" game/project.godot
       - name: Import aset
         run: cd game && godot -v -e --quit --headless || true
       - name: Diagnosa
