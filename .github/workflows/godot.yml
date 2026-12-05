@@ -28,6 +28,14 @@ jobs:
             echo "Alias androiddebugkey sudah ada, menggunakan keystore yang tersedia."
           fi
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\nexport/android/debug_keystore = "/root/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' > ~/.config/godot/editor_settings-4.tres
+      - name: Set JDK
+        run: |
+          J=$(which javac || which java)
+          JDK=$(dirname $(dirname $(readlink -f $J)))
+          echo "JDK=$JDK"
+          sed -i "s|^export/android/java_sdk_path.*|export/android/java_sdk_path = \"$JDK\"|" ~/.config/godot/editor_settings-4.3.tres
+          cp ~/.config/godot/editor_settings-4.3.tres ~/.config/godot/editor_settings-4.tres
+          grep java_sdk_path ~/.config/godot/editor_settings-4.3.tres
       - name: Preset Android
         run: |
           cat > game/export_presets.cfg << 'CFG'
