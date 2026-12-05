@@ -4,12 +4,16 @@ signal move_changed(value: Vector2)
 signal aim_changed(value: Vector2)
 signal fire_changed(active: bool)
 signal sprint_changed(active: bool)
+signal dodge_requested()
+signal item_requested()
 
 var joystick_id: int = -1
 var aim_id: int = -1
 var joystick_value: Vector2 = Vector2.ZERO
 var fire_button: Button
 var sprint_button: Button
+var dodge_button: Button
+var item_button: Button
 var hud_label: Label
 
 func _ready() -> void:
@@ -18,7 +22,7 @@ func _ready() -> void:
 	set_process_input(true)
 
 	fire_button = Button.new()
-	fire_button.text = "FIRE"
+	fire_button.text = "SERANG"
 	fire_button.focus_mode = Control.FOCUS_NONE
 	fire_button.add_theme_font_size_override("font_size", 24)
 	add_child(fire_button)
@@ -26,7 +30,7 @@ func _ready() -> void:
 	fire_button.button_up.connect(_on_fire_up)
 
 	sprint_button = Button.new()
-	sprint_button.text = "SPRINT"
+	sprint_button.text = "LARI"
 	sprint_button.toggle_mode = true
 	sprint_button.focus_mode = Control.FOCUS_NONE
 	sprint_button.add_theme_font_size_override("font_size", 18)
@@ -47,12 +51,16 @@ func _layout_controls() -> void:
 	var viewport_size := get_viewport_rect().size
 	if fire_button == null:
 		return
-	fire_button.position = Vector2(viewport_size.x - 190.0, viewport_size.y - 220.0)
+	fire_button.position = Vector2(viewport_size.x - 180.0, viewport_size.y - 225.0)
 	fire_button.size = Vector2(150.0, 120.0)
-	sprint_button.position = Vector2(viewport_size.x - 330.0, viewport_size.y - 100.0)
-	sprint_button.size = Vector2(130.0, 62.0)
+	dodge_button.position = Vector2(viewport_size.x - 325.0, viewport_size.y - 165.0)
+	dodge_button.size = Vector2(125.0, 76.0)
+	item_button.position = Vector2(viewport_size.x - 180.0, viewport_size.y - 320.0)
+	item_button.size = Vector2(125.0, 70.0)
+	sprint_button.position = Vector2(viewport_size.x - 325.0, viewport_size.y - 78.0)
+	sprint_button.size = Vector2(125.0, 62.0)
 	hud_label.position = Vector2(28.0, 24.0)
-	hud_label.size = Vector2(430.0, 74.0)
+	hud_label.size = Vector2(475.0, 108.0)
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -75,6 +83,8 @@ func _input(event: InputEvent) -> void:
 		_move_touch(0, (event as InputEventMouseMotion).position)
 
 func _start_touch(id: int, point: Vector2) -> void:
+	if _is_action_button_point(point):
+		return
 	var viewport_size := get_viewport_rect().size
 	if point.x < viewport_size.x * 0.42 and point.y > viewport_size.y * 0.38 and joystick_id == -1:
 		joystick_id = id
@@ -124,3 +134,18 @@ func _draw() -> void:
 	draw_circle(origin, 78.0, Color(0.03, 0.08, 0.08, 0.30))
 	draw_arc(origin, 78.0, 0.0, TAU, 48, Color(0.84, 0.93, 0.87, 0.56), 2.0)
 	draw_circle(origin + joystick_value * 42.0, 31.0, Color(0.76, 0.88, 0.80, 0.55))
+func _is_action_button_point(point: Vector2) -> bool:
+	return fire_button.get_global_rect().has_point(point) \
+		or sprint_button.get_global_rect().has_point(point) \
+		or dodge_button.get_global_rect().has_point(point) \
+		or item_button.get_global_rect().has_point(point)
+
+func _on_dodge_pressed() -> void:
+	dodge_requested.emit()
+
+func _on_item_pressed() -> void:
+	item_requested.emit()
+
+func update_hud(hp: int, stamina: float, is_exhausted: bool) -> void:
+	var state_text := "TERENGAH" if is_exhausted else "SIAP"
+	hud_label.text = "ASHMAW / TANAH PERBURUAN\nHP %d / 100    STAMINA %d / 100\n%s" % [hp, roundi(stamina), state_text]
