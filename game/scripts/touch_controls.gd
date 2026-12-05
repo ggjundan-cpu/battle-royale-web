@@ -37,6 +37,20 @@ func _ready() -> void:
 	add_child(sprint_button)
 	sprint_button.toggled.connect(_on_sprint_toggled)
 
+	dodge_button = Button.new()
+	dodge_button.text = "MENGELAK"
+	dodge_button.focus_mode = Control.FOCUS_NONE
+	dodge_button.add_theme_font_size_override("font_size", 18)
+	add_child(dodge_button)
+	dodge_button.pressed.connect(_on_dodge_pressed)
+
+	item_button = Button.new()
+	item_button.text = "MEDKIT"
+	item_button.focus_mode = Control.FOCUS_NONE
+	item_button.add_theme_font_size_override("font_size", 18)
+	add_child(item_button)
+	item_button.pressed.connect(_on_item_pressed)
+
 	hud_label = Label.new()
 	hud_label.text = "LAST ZONE / TRAINING\nHP 100    AMMO --"
 	hud_label.add_theme_font_size_override("font_size", 22)
