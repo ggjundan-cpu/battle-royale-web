@@ -33,7 +33,7 @@ jobs:
           J=$(which javac || which java)
           JDK=$(dirname $(dirname $(readlink -f $J)))
           echo "JDK=$JDK"
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "/root/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JDK" > ~/.config/godot/editor_settings-4.3.tres
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "/root/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\nexport/android/force_system_user = false\nexport/android/shutdown_adb_on_exit = true\n' "$JDK" > ~/.config/godot/editor_settings-4.3.tres
           cp ~/.config/godot/editor_settings-4.3.tres ~/.config/godot/editor_settings-4.tres
           cat ~/.config/godot/editor_settings-4.3.tres
       - name: Preset Android
@@ -87,6 +87,17 @@ jobs:
           echo "== templates"; ls ~/.local/share/godot/export_templates/4.3.stable | head -30
       - name: Import aset
         run: cd game && godot -v -e --quit --headless || true
+      - name: Diagnosa
+        run: |
+          set +e
+          echo "DIAG HOME=$HOME"
+          ls -la /usr/lib/android-sdk/platform-tools | head -6
+          echo "DIAG BUILDTOOLS"; ls /usr/lib/android-sdk/build-tools/34.0.0 | head -15
+          echo "DIAG CMDLINE"; cat /usr/lib/android-sdk/cmdline-tools/latest/source.properties
+          echo "DIAG KEYSTORE"; ls -la /root/debug.keystore
+          echo "DIAG PRESET"; head -24 game/export_presets.cfg
+          echo "DIAG GAME"; ls game
+          echo "DIAG SETTINGS"; cat ~/.config/godot/editor_settings-4.3.tres
       - name: Export APK
         run: |
           mkdir -p build
