@@ -1,0 +1,69 @@
+name: Godot APK
+run-name: build ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: id build
+        required: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek proyek
+        run: |
+          test -f game/project.godot || (echo "project.godot tidak ada"; exit 1)
+          ls -R game | head -80
+      - name: Setup Godot Android
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable || true
+          mkdir -v -p ~/.config/godot
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\nexport/android/debug_keystore = "/root/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' > ~/.config/godot/editor_settings-4.tres
+      - name: Preset Android
+        run: |
+          cat > game/export_presets.cfg << 'CFG'
+          [preset.0]
+
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="../build/game.apk"
+
+          [preset.0.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          version/code=1
+          version/name="1.0"
+          package/unique_name="com.bot.game"
+          package/name="Game"
+          package/signed=true
+          screen/immersive_mode=true
+          CFG
+      - name: Import aset
+        run: cd game && godot -v -e --quit --headless || true
+      - name: Export APK
+        run: |
+          mkdir -p build
+          cd game
+          godot --headless --verbose --export-debug "Android" ../build/game.apk
+          test -f ../build/game.apk || (echo "APK tidak terbentuk, cek error GDScript/export di atas"; exit 1)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: build/game.apk
