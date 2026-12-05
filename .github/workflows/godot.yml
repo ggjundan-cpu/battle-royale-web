@@ -81,6 +81,10 @@ jobs:
           yes | $SM --sdk_root=/usr/lib/android-sdk --licenses > /dev/null || true
           $SM --sdk_root=/usr/lib/android-sdk "build-tools;34.0.0" "platforms;android-34"
           ls /usr/lib/android-sdk/build-tools
+          ln -sfn /usr/lib/android-sdk/cmdline-tools/cmdline-tools /usr/lib/android-sdk/cmdline-tools/latest || true
+          echo "== cmdline-tools"; ls /usr/lib/android-sdk/cmdline-tools
+          echo "== platforms"; ls /usr/lib/android-sdk/platforms
+          echo "== templates"; ls ~/.local/share/godot/export_templates/4.3.stable | head -30
       - name: Import aset
         run: cd game && godot -v -e --quit --headless || true
       - name: Export APK
