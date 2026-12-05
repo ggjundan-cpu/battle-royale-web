@@ -22,7 +22,11 @@ jobs:
           mkdir -v -p ~/.local/share/godot/export_templates/
           mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable || true
           mkdir -v -p ~/.config/godot
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          if ! keytool -list -keystore /root/debug.keystore -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+            rm -f /root/debug.keystore && keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          else
+            echo "Alias androiddebugkey sudah ada, menggunakan keystore yang tersedia."
+          fi
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\nexport/android/debug_keystore = "/root/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' > ~/.config/godot/editor_settings-4.tres
       - name: Preset Android
         run: |
@@ -55,6 +59,13 @@ jobs:
           package/signed=true
           screen/immersive_mode=true
           CFG
+      - name: Preflight
+        run: |
+          godot --version
+          java -version 2>&1 | head -2
+          ls /usr/lib/android-sdk 2>&1 | head
+          ls ~/.local/share/godot/export_templates/
+          cat ~/.config/godot/editor_settings-4.tres
       - name: Import aset
         run: cd game && godot -v -e --quit --headless || true
       - name: Export APK
