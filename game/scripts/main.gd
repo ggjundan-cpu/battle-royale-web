@@ -20,7 +20,7 @@ func _ready() -> void:
 	controls.aim_changed.connect(player.set_aim_direction)
 	controls.fire_changed.connect(player.set_firing)
 	controls.sprint_changed.connect(player.set_sprinting)
-	player.fired.connect(_show_shot)
+	player.attack_requested.connect(_show_attack)
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2(-1800.0, -1800.0), Vector2(3600.0, 3600.0)), Color(0.22, 0.39, 0.28))
