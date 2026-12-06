@@ -6,6 +6,7 @@ signal fire_changed(active: bool)
 signal sprint_changed(active: bool)
 signal dodge_requested()
 signal item_requested()
+signal weapon_switch_requested()
 
 var joystick_id: int = -1
 var aim_id: int = -1
@@ -14,6 +15,7 @@ var fire_button: Button
 var sprint_button: Button
 var dodge_button: Button
 var item_button: Button
+var weapon_button: Button
 var hud_label: Label
 
 func _ready() -> void:
@@ -71,6 +73,8 @@ func _layout_controls() -> void:
 	dodge_button.size = Vector2(125.0, 76.0)
 	item_button.position = Vector2(viewport_size.x - 180.0, viewport_size.y - 320.0)
 	item_button.size = Vector2(125.0, 70.0)
+	weapon_button.position = Vector2(viewport_size.x - 325.0, viewport_size.y - 320.0)
+	weapon_button.size = Vector2(125.0, 70.0)
 	sprint_button.position = Vector2(viewport_size.x - 325.0, viewport_size.y - 78.0)
 	sprint_button.size = Vector2(125.0, 62.0)
 	hud_label.position = Vector2(28.0, 24.0)
@@ -152,13 +156,20 @@ func _is_action_button_point(point: Vector2) -> bool:
 	return fire_button.get_global_rect().has_point(point) \
 		or sprint_button.get_global_rect().has_point(point) \
 		or dodge_button.get_global_rect().has_point(point) \
-		or item_button.get_global_rect().has_point(point)
+		or item_button.get_global_rect().has_point(point) \
+		or weapon_button.get_global_rect().has_point(point)
 
 func _on_dodge_pressed() -> void:
 	dodge_requested.emit()
 
 func _on_item_pressed() -> void:
 	item_requested.emit()
+
+func _on_weapon_pressed() -> void:
+	weapon_switch_requested.emit()
+
+func update_weapon(weapon_name: String) -> void:
+	weapon_button.text = weapon_name
 
 func update_hud(hp: int, stamina: float, is_exhausted: bool) -> void:
 	var state_text := "TERENGAH" if is_exhausted else "SIAP"
