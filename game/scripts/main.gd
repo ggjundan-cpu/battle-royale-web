@@ -31,6 +31,8 @@ func _ready() -> void:
 	controls.sprint_changed.connect(player.set_sprinting)
 	controls.dodge_requested.connect(player.try_dodge)
 	controls.item_requested.connect(player.use_item)
+	controls.weapon_switch_requested.connect(player.cycle_weapon)
+	player.weapon_changed.connect(controls.update_weapon)
 	player.hud_changed.connect(controls.update_hud)
 	player.attack_requested.connect(_show_attack)
 	controls.update_hud(player.hp, player.stamina, player.exhausted)
