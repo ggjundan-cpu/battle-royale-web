@@ -1,128 +1,127 @@
-extends Node2D
+extends Node3D
 
-const PLAYER_SCRIPT = preload("res://scripts/player_controller.gd")
-const TOUCH_SCRIPT = preload("res://scripts/touch_controls.gd")
-const MONSTER_SCRIPT = preload("res://scripts/monster.gd")
+const PLAYER_SCRIPT = preload("res://scripts/player_3d.gd")
+const VEHICLE_SCRIPT = preload("res://scripts/vehicle_controller.gd")
+const WORLD_SCRIPT = preload("res://scripts/city_world.gd")
+const CONTROLS_SCRIPT = preload("res://scripts/touch_controls_3d.gd")
 
-var player
-var monster
+var player: CharacterBody3D
+var vehicle: CharacterBody3D
+var camera: Camera3D
+var controls: Control
+var in_vehicle: bool = false
+var camera_yaw: float = 0.0
+var camera_pitch: float = 0.25
+var status_timer: float = 0.0
 
 func _ready() -> void:
-	_create_arena()
-	player = PLAYER_SCRIPT.new()
-	player.position = Vector2.ZERO
+	_setup_lighting()
+	add_child(WORLD_SCRIPT.new())
+
+	player = PLAYER_SCRIPT.new() as CharacterBody3D
+	player.position = Vector3(0.0, 0.0, 10.0)
 	add_child(player)
 
-	monster = MONSTER_SCRIPT.new()
-	add_child(monster)
-	monster.target = player
-	monster.damaged.connect(_show_damage)
-	monster.defeated.connect(_on_monster_defeated)
-	player.hitstop_requested.connect(_apply_hitstop)
+	vehicle = VEHICLE_SCRIPT.new() as CharacterBody3D
+	vehicle.position = Vector3(4.0, 0.0, 5.5)
+	add_child(vehicle)
+
+	camera = Camera3D.new()
+	camera.fov = 70.0
+	camera.position = Vector3(0.0, 4.0, 9.0)
+	add_child(camera)
+	camera.make_current()
 
 	var ui_layer := CanvasLayer.new()
 	ui_layer.layer = 5
 	add_child(ui_layer)
-	var controls = TOUCH_SCRIPT.new()
+	controls = CONTROLS_SCRIPT.new() as Control
 	ui_layer.add_child(controls)
-	controls.move_changed.connect(player.set_move_input)
-	controls.aim_changed.connect(player.set_aim_direction)
-	controls.fire_changed.connect(player.set_firing)
-	controls.sprint_changed.connect(player.set_sprinting)
-	controls.dodge_requested.connect(player.try_dodge)
-	controls.item_requested.connect(player.use_item)
-	controls.weapon_switch_requested.connect(player.cycle_weapon)
-	player.weapon_changed.connect(controls.update_weapon)
-	player.hud_changed.connect(controls.update_hud)
-	player.attack_requested.connect(_show_attack)
-	controls.update_hud(player.hp, player.stamina, player.exhausted)
+	controls.move_changed.connect(_on_move_changed)
+	controls.look_changed.connect(_on_look_changed)
+	controls.run_changed.connect(_on_run_changed)
+	controls.interact_requested.connect(_on_interact)
+	controls.set_mode(false, "Jelajahi kota, atau dekati coupe untuk mengemudi.")
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2(-1800.0, -1800.0), Vector2(3600.0, 3600.0)), Color(0.22, 0.39, 0.28))
-	draw_rect(Rect2(-1800.0, -145.0, 3600.0, 290.0), Color(0.27, 0.29, 0.27))
-	draw_rect(Rect2(-145.0, -1800.0, 290.0, 3600.0), Color(0.27, 0.29, 0.27))
-	draw_rect(Rect2(-1800.0, -8.0, 3600.0, 16.0), Color(0.76, 0.70, 0.48))
-	draw_rect(Rect2(-8.0, -1800.0, 16.0, 3600.0), Color(0.76, 0.70, 0.48))
-	for index in range(36):
-		var x := -1750.0 + float(index) * 100.0
-		draw_rect(Rect2(x, -4.0, 46.0, 8.0), Color(0.83, 0.82, 0.68))
-		var y := -1750.0 + float(index) * 100.0
-		draw_rect(Rect2(-4.0, y, 8.0, 46.0), Color(0.83, 0.82, 0.68))
-	for index in range(48):
-		var x := -950.0 + float((index * 173) % 1900)
-		var y := -950.0 + float((index * 281) % 1900)
-		draw_circle(Vector2(x, y), 13.0, Color(0.16, 0.31, 0.22))
-		draw_circle(Vector2(x - 3.0, y - 4.0), 7.0, Color(0.23, 0.42, 0.27))
+func _process(delta: float) -> void:
+	var focus: Node3D = vehicle if in_vehicle else player
+	var distance := 11.0 if in_vehicle else 8.5
+	var height := 4.0 + camera_pitch * 2.0
+	var offset := Vector3(0.0, height, distance).rotated(Vector3.UP, camera_yaw)
+	var desired_position := focus.global_position + offset
+	camera.global_position = camera.global_position.lerp(desired_position, 1.0 - exp(-delta * 6.0))
+	camera.look_at(focus.global_position + Vector3.UP * 1.0, Vector3.UP)
+	if not in_vehicle:
+		player.camera_yaw = camera_yaw
+	if status_timer > 0.0:
+		status_timer = maxf(0.0, status_timer - delta)
+		if status_timer == 0.0:
+			controls.set_mode(in_vehicle, "Jelajahi kota, atau dekati coupe untuk mengemudi.")
 
-func _create_arena() -> void:
-	_add_obstacle(Vector2(-330.0, -320.0), Vector2(150.0, 120.0), Color(0.48, 0.43, 0.34))
-	_add_obstacle(Vector2(15.0, -360.0), Vector2(170.0, 130.0), Color(0.48, 0.43, 0.34))
-	_add_obstacle(Vector2(340.0, -310.0), Vector2(145.0, 115.0), Color(0.48, 0.43, 0.34))
-	_add_obstacle(Vector2(-380.0, 310.0), Vector2(155.0, 125.0), Color(0.48, 0.43, 0.34))
-	_add_obstacle(Vector2(340.0, 340.0), Vector2(170.0, 130.0), Color(0.48, 0.43, 0.34))
-	_add_obstacle(Vector2(-700.0, 20.0), Vector2(80.0, 160.0), Color(0.38, 0.39, 0.34))
-	_add_obstacle(Vector2(720.0, -40.0), Vector2(100.0, 150.0), Color(0.38, 0.39, 0.34))
+func _setup_lighting() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky.sky_material = ProceduralSkyMaterial.new()
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.57, 0.66, 0.72)
+	environment.ambient_light_energy = 0.65
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world_environment := WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
 
-func _add_obstacle(center: Vector2, size: Vector2, color: Color) -> void:
-	var body := StaticBody2D.new()
-	body.position = center
-	add_child(body)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	sun.light_energy = 1.3
+	sun.shadow_enabled = true
+	add_child(sun)
 
-	var collision := CollisionShape2D.new()
-	var shape := RectangleShape2D.new()
-	shape.size = size
-	collision.shape = shape
-	body.add_child(collision)
+func _on_move_changed(value: Vector2) -> void:
+	if in_vehicle:
+		vehicle.set_drive_input(value)
+	else:
+		player.set_move_input(value)
 
-	var visual := Polygon2D.new()
-	visual.polygon = PackedVector2Array([
-		Vector2(-size.x * 0.5, -size.y * 0.5),
-		Vector2(size.x * 0.5, -size.y * 0.5),
-		Vector2(size.x * 0.5, size.y * 0.5),
-		Vector2(-size.x * 0.5, size.y * 0.5)
-	])
-	visual.color = color
-	body.add_child(visual)
+func _on_look_changed(delta: Vector2) -> void:
+	camera_yaw -= delta.x * 0.004
+	camera_pitch = clampf(camera_pitch + delta.y * 0.0025, -0.1, 0.72)
 
-func _show_attack(origin: Vector2, direction: Vector2, power: int, reach: float) -> void:
-	var tracer := Line2D.new()
-	tracer.width = 3.0 + float(power) / 20.0
-	tracer.default_color = Color(1.0, 0.83, 0.38, 0.9)
-	tracer.add_point(origin)
-	tracer.add_point(origin + direction * reach)
-	add_child(tracer)
-	var tween := create_tween()
-	tween.tween_property(tracer, "modulate:a", 0.0, 0.12)
-	tween.tween_callback(tracer.queue_free)
-func _show_damage(world_position: Vector2, amount: int) -> void:
-	var damage_label := Label.new()
-	damage_label.text = str(amount)
-	damage_label.position = world_position + Vector2(-12.0, -48.0)
-	damage_label.add_theme_font_size_override("font_size", 28)
-	damage_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.43))
-	add_child(damage_label)
-	var tween := create_tween()
-	tween.tween_property(damage_label, "position:y", damage_label.position.y - 42.0, 0.45)
-	tween.parallel().tween_property(damage_label, "modulate:a", 0.0, 0.45)
-	tween.tween_callback(damage_label.queue_free)
+func _on_run_changed(active: bool) -> void:
+	if not in_vehicle:
+		player.set_running(active)
 
-func _on_monster_defeated() -> void:
-	var message := Label.new()
-	message.text = "ASHMAW DITAKLUKKAN"
-	message.position = Vector2(-130.0, -120.0)
-	message.add_theme_font_size_override("font_size", 32)
-	message.add_theme_color_override("font_color", Color(1.0, 0.84, 0.43))
-	add_child(message)
+func _on_interact() -> void:
+	if in_vehicle:
+		_exit_vehicle()
+	elif player.global_position.distance_to(vehicle.global_position) <= 5.8:
+		_enter_vehicle()
+	else:
+		_show_status("Coupe terlalu jauh. Dekati mobil untuk masuk.")
 
-func _apply_hitstop() -> void:
-	Engine.time_scale = 0.08
-	var camera := player.get_node_or_null("Camera2D") as Camera2D
-	if camera != null:
-		var shake := Vector2(randf_range(-7.0, 7.0), randf_range(-5.0, 5.0))
-		var tween := create_tween()
-		tween.tween_property(camera, "offset", shake, 0.025)
-		tween.tween_property(camera, "offset", Vector2.ZERO, 0.06)
-	get_tree().create_timer(0.07, true, false, true).timeout.connect(func() -> void:
-		Engine.time_scale = 1.0
-	)
+func _enter_vehicle() -> void:
+	in_vehicle = true
+	player.set_move_input(Vector2.ZERO)
+	player.set_running(false)
+	player.velocity = Vector3.ZERO
+	player.visible = false
+	player.set_physics_process(false)
+	player.collision_layer = 0
+	player.collision_mask = 0
+	vehicle.set_driving(true)
+	controls.set_mode(true, "Mengemudi: joystick kiri untuk gas, mundur, dan belok.")
 
+func _exit_vehicle() -> void:
+	in_vehicle = false
+	vehicle.set_driving(false)
+	player.global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.2
+	player.visible = true
+	player.set_physics_process(true)
+	player.collision_layer = 1
+	player.collision_mask = 1
+	controls.set_mode(false, "Kamu keluar dari mobil. Dekati coupe untuk masuk lagi.")
+
+func _show_status(message: String) -> void:
+	status_timer = 2.5
+	controls.set_status(message)
