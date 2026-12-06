@@ -1,0 +1,1 @@
+Folder ini disiapkan untuk gambar referensi yang diberikan pengguna. Saat pemeriksaan awal, belum ada gambar referensi di proyek. Simpan file asli di sini tanpa mengubah atau menghapusnya, lalu catat tiap gambar dan tujuan penggunaannya di `ASSET_REGISTRY.md`.
