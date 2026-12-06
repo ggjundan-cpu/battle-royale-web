@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal attack_requested(origin: Vector2, direction: Vector2, power: int, reach: float)
 signal hud_changed(hp: int, stamina: float, exhausted: bool)
 signal hitstop_requested()
+signal weapon_changed(name: String)
 
 @export var walk_speed: float = 205.0
 @export var sprint_speed: float = 325.0
@@ -24,6 +25,7 @@ var dodge_direction: Vector2 = Vector2.ZERO
 var attack_area: Area2D
 var _attack_hit: bool = false
 var item_uses: int = 3
+var weapon_index: int = 0
 var _hud_timer: float = 0.0
 
 func _ready() -> void:
@@ -111,6 +113,8 @@ func _try_attack() -> void:
 	if attack_cooldown > 0.0 or attack_timer > 0.0 or dodge_timer > 0.0 or exhausted or stamina < 18.0:
 		return
 	stamina = maxf(0.0, stamina - 18.0)
+	if stamina <= 0.0:
+		exhausted = true
 	_attack_hit = false
 	attack_timer = 0.42
 	attack_cooldown = 0.48
@@ -128,10 +132,17 @@ func _on_attack_area_entered(area: Area2D) -> void:
 		_attack_hit = true
 		hitstop_requested.emit()
 
+func cycle_weapon() -> void:
+	weapon_index = (weapon_index + 1) % 3
+	var weapon_names: Array[String] = ["PEDANG", "PALU", "BUSUR"]
+	weapon_changed.emit(weapon_names[weapon_index])
+
 func try_dodge() -> void:
 	if exhausted or stamina < 28.0 or attack_timer > 0.0 or dodge_timer > 0.0:
 		return
 	stamina -= 28.0
+	if stamina <= 0.0:
+		exhausted = true
 	dodge_direction = move_input.normalized() if move_input.length_squared() > 0.04 else -aim_direction
 	dodge_timer = 0.24
 	invulnerability_timer = 0.32
