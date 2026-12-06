@@ -1,104 +1,121 @@
 extends Node3D
 
 func _ready() -> void:
+	name = "EldoriaWorld"
 	_build_ground()
-	_build_roads()
-	_build_buildings()
-	_build_shore()
-	_build_trees()
+	_build_paths()
+	_build_capital_gate()
+	_build_village()
+	_build_forest_edge()
+	_build_ruins()
 
 func _build_ground() -> void:
-	var ground := StaticBody3D.new()
-	ground.name = "Ground"
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "WalkableGround"
+	floor_body.position.y = -0.5
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(250.0, 1.0, 250.0)
+	shape.size = Vector3(150.0, 1.0, 150.0)
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
-	collision.position.y = -0.5
-	ground.add_child(collision)
-	add_child(ground)
-	_add_box_mesh(ground, Vector3(0.0, -0.56, 0.0), Vector3(250.0, 0.12, 250.0), _mat(Color(0.27, 0.34, 0.28)))
+	floor_body.add_child(collision)
+	add_child(floor_body)
+	_box_mesh(self, Vector3(0.0, -0.08, 0.0), Vector3(150.0, 0.12, 150.0), _mat(Color(0.25, 0.31, 0.22)))
 
-func _build_roads() -> void:
-	_add_plane(Vector3.ZERO, Vector2(230.0, 18.0), Color(0.105, 0.12, 0.13))
-	for x in [-60.0, 0.0, 60.0]:
-		_add_plane(Vector3(x, 0.01, 0.0), Vector2(13.0, 205.0), Color(0.105, 0.12, 0.13))
-	for z in [-55.0, 55.0]:
-		_add_plane(Vector3(0.0, 0.012, z), Vector2(230.0, 12.0), Color(0.105, 0.12, 0.13))
-	for x in range(-10, 11):
-		_add_box_mesh(self, Vector3(float(x) * 10.0, 0.035, 0.0), Vector3(4.0, 0.025, 0.18), _mat(Color(0.86, 0.78, 0.52)))
-	for z in [-55.0, 55.0]:
-		for x in range(-10, 11):
-			_add_box_mesh(self, Vector3(float(x) * 10.0, 0.035, z), Vector3(4.0, 0.025, 0.16), _mat(Color(0.82, 0.76, 0.57)))
+func _build_paths() -> void:
+	_box_mesh(self, Vector3(0.0, 0.015, 0.0), Vector3(5.0, 0.05, 78.0), _mat(Color(0.47, 0.40, 0.30)))
+	_box_mesh(self, Vector3(0.0, 0.02, -28.0), Vector3(32.0, 0.06, 5.0), _mat(Color(0.47, 0.40, 0.30)))
+	for index in range(13):
+		var z := 22.0 - float(index) * 4.0
+		_box_mesh(self, Vector3(0.0, 0.055, z), Vector3(0.16, 0.025, 1.35), _mat(Color(0.71, 0.62, 0.44)))
 
-func _build_buildings() -> void:
-	var positions: Array[Vector3] = [
-		Vector3(-87.0, 0.0, -82.0), Vector3(-31.0, 0.0, -82.0), Vector3(31.0, 0.0, -82.0), Vector3(87.0, 0.0, -82.0),
-		Vector3(-87.0, 0.0, -30.0), Vector3(-31.0, 0.0, -30.0), Vector3(31.0, 0.0, -30.0), Vector3(87.0, 0.0, -30.0),
-		Vector3(-87.0, 0.0, 30.0), Vector3(-31.0, 0.0, 30.0), Vector3(31.0, 0.0, 30.0), Vector3(87.0, 0.0, 30.0),
-		Vector3(-87.0, 0.0, 82.0), Vector3(-31.0, 0.0, 82.0), Vector3(31.0, 0.0, 82.0), Vector3(87.0, 0.0, 82.0)
+func _build_capital_gate() -> void:
+	var stone := _mat(Color(0.49, 0.48, 0.43))
+	var dark_stone := _mat(Color(0.34, 0.34, 0.32))
+	_obstacle(Vector3(-13.0, 4.0, -34.0), Vector3(2.0, 8.0, 20.0), stone)
+	_obstacle(Vector3(13.0, 4.0, -34.0), Vector3(2.0, 8.0, 20.0), stone)
+	_obstacle(Vector3(-4.4, 3.8, -31.0), Vector3(2.2, 7.6, 2.4), stone)
+	_obstacle(Vector3(4.4, 3.8, -31.0), Vector3(2.2, 7.6, 2.4), stone)
+	_obstacle(Vector3(0.0, 7.8, -31.0), Vector3(10.8, 1.5, 2.8), dark_stone)
+	_obstacle(Vector3(0.0, 7.0, -53.0), Vector3(27.0, 14.0, 2.0), stone)
+	for side in [-1.0, 1.0]:
+		_obstacle(Vector3(side * 13.0, 11.0, -52.0), Vector3(5.0, 22.0, 5.0), dark_stone)
+		_obstacle(Vector3(side * 13.0, 23.0, -52.0), Vector3(7.0, 2.0, 7.0), stone)
+	_box_mesh(self, Vector3(0.0, 0.8, -29.45), Vector3(6.7, 0.08, 0.08), _mat(Color(0.72, 0.58, 0.30)))
+
+func _build_village() -> void:
+	var house_colors: Array[Color] = [
+		Color(0.53, 0.39, 0.29), Color(0.44, 0.47, 0.45), Color(0.58, 0.48, 0.34)
 	]
-	var colors: Array[Color] = [
-		Color(0.68, 0.57, 0.45), Color(0.39, 0.48, 0.54), Color(0.72, 0.69, 0.57), Color(0.48, 0.40, 0.39)
+	var positions: Array[Vector3] = [
+		Vector3(-16.0, 0.0, 7.0), Vector3(18.0, 0.0, 8.0),
+		Vector3(-19.0, 0.0, -15.0), Vector3(20.0, 0.0, -15.0)
 	]
 	for index in range(positions.size()):
-		var height := 9.0 + float((index * 7) % 4) * 3.5
-		var footprint := Vector3(24.0 + float(index % 3) * 3.0, height, 25.0)
-		_add_building(positions[index], footprint, colors[index % colors.size()])
+		var p := positions[index]
+		var color := house_colors[index % house_colors.size()]
+		_obstacle(p + Vector3(0.0, 2.2, 0.0), Vector3(8.0, 4.4, 7.5), _mat(color))
+		_obstacle(p + Vector3(0.0, 4.8, 0.0), Vector3(9.0, 1.0, 8.4), _mat(color.darkened(0.38)))
+		_box_mesh(self, p + Vector3(0.0, 1.2, 3.78), Vector3(1.15, 2.4, 0.08), _mat(Color(0.23, 0.16, 0.11)))
 
-func _add_building(center: Vector3, size: Vector3, color: Color) -> void:
+func _build_forest_edge() -> void:
+	for index in range(18):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var row := float(index / 2)
+		var point := Vector3(side * (27.0 + float(index % 3) * 3.0), 0.0, 27.0 - row * 7.5)
+		_make_tree(point, index % 3)
+
+func _build_ruins() -> void:
+	var old_stone := _mat(Color(0.38, 0.40, 0.37))
+	_obstacle(Vector3(-8.0, 2.0, -19.0), Vector3(1.0, 4.0, 1.0), old_stone)
+	_obstacle(Vector3(8.0, 2.0, -19.0), Vector3(1.0, 4.0, 1.0), old_stone)
+	_obstacle(Vector3(0.0, 4.0, -19.0), Vector3(17.0, 0.8, 1.0), old_stone)
+	_box_mesh(self, Vector3(-3.2, 0.06, -22.0), Vector3(1.2, 0.08, 0.8), _mat(Color(0.36, 0.36, 0.32)))
+	_box_mesh(self, Vector3(4.0, 0.07, -23.0), Vector3(1.5, 0.1, 0.7), _mat(Color(0.32, 0.33, 0.30)))
+
+func _make_tree(point: Vector3, variant: int) -> void:
+	var trunk := StaticBody3D.new()
+	trunk.position = point + Vector3(0.0, 1.5, 0.0)
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.38
+	shape.height = 3.0
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	trunk.add_child(collider)
+	add_child(trunk)
+	var trunk_mesh := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.28
+	cylinder.bottom_radius = 0.42
+	cylinder.height = 3.0
+	trunk_mesh.mesh = cylinder
+	trunk_mesh.material_override = _mat(Color(0.29, 0.20, 0.13))
+	trunk.add_child(trunk_mesh)
+	var crown := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 2.0 if variant == 0 else 1.7
+	sphere.height = sphere.radius * 2.0
+	crown.mesh = sphere
+	crown.position = Vector3(0.0, 2.8, 0.0)
+	crown.material_override = _mat(Color(0.14, 0.27 + float(variant) * 0.025, 0.17))
+	trunk.add_child(crown)
+
+func _obstacle(center: Vector3, size: Vector3, material: Material) -> void:
 	var body := StaticBody3D.new()
-	body.position = Vector3(center.x, size.y * 0.5, center.z)
-	body.collision_layer = 1
+	body.position = center
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
 	body.add_child(collider)
-	add_child(body)
-	_add_box_mesh(body, Vector3.ZERO, size, _mat(color))
-	_add_box_mesh(body, Vector3(0.0, size.y * 0.5 + 0.16, 0.0), Vector3(size.x + 0.7, 0.32, size.z + 0.7), _mat(color.darkened(0.28)))
-	var window_mat := _mat(Color(0.18, 0.36, 0.42))
-	for floor_index in range(1, int(size.y / 3.5)):
-		for side_index in [-1.0, 1.0]:
-			_add_box_mesh(body, Vector3(side_index * size.x * 0.22, -size.y * 0.5 + float(floor_index) * 3.3, size.z * 0.5 + 0.035), Vector3(2.6, 1.5, 0.08), window_mat)
-
-func _build_shore() -> void:
-	_add_plane(Vector3(0.0, 0.015, 99.0), Vector2(245.0, 17.0), Color(0.72, 0.62, 0.43))
-	_add_plane(Vector3(0.0, 0.02, 145.0), Vector2(260.0, 100.0), Color(0.08, 0.34, 0.43))
-	var water := _mat(Color(0.08, 0.34, 0.43), 0.22)
-	_add_plane_mesh(Vector3(0.0, 0.018, 145.0), Vector2(260.0, 100.0), water)
-
-func _build_trees() -> void:
-	var tree_positions: Array[Vector3] = [
-		Vector3(-110.0, 0.0, -30.0), Vector3(-110.0, 0.0, 30.0), Vector3(110.0, 0.0, -30.0),
-		Vector3(110.0, 0.0, 30.0), Vector3(-15.0, 0.0, 77.0), Vector3(15.0, 0.0, 77.0),
-		Vector3(-107.0, 0.0, 72.0), Vector3(107.0, 0.0, 72.0), Vector3(-105.0, 0.0, -78.0), Vector3(105.0, 0.0, -78.0)
-	]
-	for point in tree_positions:
-		_add_box_mesh(self, point + Vector3(0.0, 1.5, 0.0), Vector3(0.55, 3.0, 0.55), _mat(Color(0.30, 0.20, 0.13)))
-		var crown := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 2.0
-		sphere.height = 4.0
-		crown.mesh = sphere
-		crown.position = point + Vector3(0.0, 4.1, 0.0)
-		crown.material_override = _mat(Color(0.16, 0.34, 0.22))
-		add_child(crown)
-
-func _add_plane(center: Vector3, size: Vector2, color: Color) -> void:
-	_add_plane_mesh(center, size, _mat(color))
-
-func _add_plane_mesh(center: Vector3, size: Vector2, material: Material) -> void:
-	var instance := MeshInstance3D.new()
-	var mesh := PlaneMesh.new()
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
 	mesh.size = size
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = center
-	add_child(instance)
+	mesh_instance.mesh = mesh
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	add_child(body)
 
-func _add_box_mesh(parent: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
+func _box_mesh(parent: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
 	var instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
@@ -107,8 +124,8 @@ func _add_box_mesh(parent: Node3D, at: Vector3, size: Vector3, material: Materia
 	instance.position = at
 	parent.add_child(instance)
 
-func _mat(color: Color, roughness: float = 0.86) -> StandardMaterial3D:
+func _mat(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = roughness
+	material.roughness = 0.88
 	return material
