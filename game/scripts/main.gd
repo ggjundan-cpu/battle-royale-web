@@ -1,135 +1,145 @@
 extends Node2D
 
-const WORLD_SCRIPT = preload("res://scripts/battle_world.gd")
-const PLAYER_SCRIPT = preload("res://scripts/battle_player.gd")
-const BOT_SCRIPT = preload("res://scripts/battle_bot.gd")
-const CONTROLS_SCRIPT = preload("res://scripts/battle_controls.gd")
+const WORLD_SCRIPT = preload("res://scripts/kingdom_world.gd")
+const HERO_SCRIPT = preload("res://scripts/kingdom_hero.gd")
+const BEAST_SCRIPT = preload("res://scripts/kingdom_beast.gd")
+const UI_SCRIPT = preload("res://scripts/kingdom_ui.gd")
 
-var world
-var player
-var controls
-var bots: Array = []
-var zone_radius: float = 650.0
-var zone_clock: float = 90.0
-var zone_damage_clock: float = 1.0
-var hud_clock: float = 0.0
+var hero: CharacterBody2D
+var beast: CharacterBody2D
+var controls: Control
+var camera: Camera2D
+var shake_time: float = 0.0
+var shake_power: float = 0.0
+var hitstop_active: bool = false
+var floating_texts: Array[Dictionary] = []
+var ended: bool = false
 
 func _ready() -> void:
-	world = WORLD_SCRIPT.new()
+	var world: Node2D = WORLD_SCRIPT.new()
 	add_child(world)
-	player = PLAYER_SCRIPT.new()
-	player.position = Vector2(1100, 700)
-	add_child(player)
-	player.fire_requested.connect(_on_player_fire)
-	player.health_changed.connect(_on_health_changed)
-	player.stamina_changed.connect(_on_stamina_changed)
-	player.ammo_changed.connect(_on_ammo_changed)
-	player.defeated.connect(_on_player_defeated)
-	var camera := Camera2D.new()
+	hero = HERO_SCRIPT.new()
+	hero.position = Vector2(620, 740)
+	add_child(hero)
+	beast = BEAST_SCRIPT.new()
+	beast.position = Vector2(910, 740)
+	beast.set_target(hero)
+	add_child(beast)
+	hero.attack_requested.connect(_on_attack)
+	hero.health_changed.connect(_on_hero_health)
+	hero.stamina_changed.connect(_on_hero_stamina)
+	hero.potion_changed.connect(_on_potions)
+	hero.weapon_changed.connect(_on_weapon)
+	hero.defeated.connect(_on_hero_defeated)
+	beast.player_hit.connect(_on_beast_hit)
+	beast.damaged.connect(_on_beast_damaged)
+	beast.defeated.connect(_on_beast_defeated)
+	camera = Camera2D.new()
 	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 6.0
+	camera.position_smoothing_speed = 5.0
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = 2200
 	camera.limit_bottom = 1400
-	player.add_child(camera)
+	hero.add_child(camera)
 	camera.make_current()
-	var spawn_points: Array[Vector2] = [
-		Vector2(700, 430), Vector2(1510, 420), Vector2(1650, 850),
-		Vector2(620, 880), Vector2(1120, 370), Vector2(1050, 1110),
-		Vector2(350, 720), Vector2(1850, 650)
-	]
-	for index in range(spawn_points.size()):
-		var bot = BOT_SCRIPT.new()
-		bot.position = spawn_points[index]
-		bot.set_target(player, index)
-		bot.shot_requested.connect(_on_bot_shot)
-		bot.died.connect(_on_bot_died)
-		add_child(bot)
-		bots.append(bot)
-	world.set_zone(Vector2(1100, 700), zone_radius)
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
-	controls = CONTROLS_SCRIPT.new()
+	controls = UI_SCRIPT.new()
 	layer.add_child(controls)
-	controls.move_changed.connect(player.set_move_input)
-	controls.aim_changed.connect(_on_aim_changed)
-	controls.fire_changed.connect(player.set_firing)
-	controls.sprint_changed.connect(player.set_sprinting)
-	controls.reload_requested.connect(player.request_reload)
-	controls.medkit_requested.connect(player.use_medkit)
-	_refresh_hud()
-	controls.set_message("Loot, cari perlindungan, lalu bertahan di zona aman.")
+	controls.move_changed.connect(hero.set_move_input)
+	controls.run_changed.connect(hero.set_running)
+	controls.attack_requested.connect(hero.attack)
+	controls.dodge_requested.connect(hero.dodge)
+	controls.potion_requested.connect(hero.use_potion)
+	controls.weapon_swap_requested.connect(hero.swap_weapon)
+	controls.restart_requested.connect(_restart)
+	controls.set_health(hero.health, hero.max_health)
+	controls.set_stamina(hero.stamina, hero.max_stamina)
+	controls.set_beast_hp(beast.hp, beast.max_hp)
+	controls.set_potions(hero.potions)
+	controls.set_weapon(hero.weapon_names[hero.weapon_index])
 
 func _process(delta: float) -> void:
-	zone_clock -= delta
-	if zone_clock <= 0.0:
-		zone_radius = maxf(250.0, zone_radius - 95.0)
-		zone_clock = 22.0
-		world.set_zone(Vector2(1100, 700), zone_radius)
-		controls.set_message("ZONA MENYEMPIT  •  segera bergerak ke dalam lingkaran.")
-	zone_damage_clock -= delta
-	if zone_damage_clock <= 0.0:
-		zone_damage_clock = 1.0
-		if player != null and not player.is_dead and player.global_position.distance_to(Vector2(1100, 700)) > zone_radius:
-			player.take_damage(6.0)
-	hud_clock -= delta
-	if hud_clock <= 0.0:
-		hud_clock = 0.4
-		_refresh_hud()
+	if shake_time > 0.0 and camera != null:
+		shake_time = maxf(0.0, shake_time - delta)
+		camera.offset = Vector2(randf_range(-shake_power, shake_power), randf_range(-shake_power, shake_power))
+	else:
+		camera.offset = Vector2.ZERO
+	for index in range(floating_texts.size() - 1, -1, -1):
+		var entry: Dictionary = floating_texts[index]
+		entry["time"] = float(entry["time"]) - delta
+		entry["position"] = entry["position"] + Vector2(0, -32.0 * delta)
+		if float(entry["time"]) <= 0.0:
+			floating_texts.remove_at(index)
+		else:
+			floating_texts[index] = entry
+	queue_redraw()
 
-func _on_aim_changed(delta: Vector2) -> void:
-	var direction := player.aim_direction.rotated(delta.x * 0.008)
-	player.set_aim_direction(direction)
-
-func _on_player_fire(origin: Vector2, direction: Vector2) -> void:
-	var best_target
-	var best_distance := 500.0
-	for bot in bots:
-		if not is_instance_valid(bot) or bot.is_dead:
-			continue
-		var offset: Vector2 = bot.global_position - origin
-		var distance := offset.length()
-		if distance < best_distance and distance > 0.01 and absf(direction.angle_to(offset / distance)) < 0.20:
-			best_target = bot
-			best_distance = distance
-	if best_target != null:
-		best_target.take_damage(34.0)
-
-func _on_bot_shot(origin: Vector2) -> void:
-	if player != null and not player.is_dead and origin.distance_to(player.global_position) < 470.0:
-		player.take_damage(8.0)
-
-func _on_bot_died() -> void:
-	controls.set_message("MUSUH TERSINGKIR  •  terus bergerak.")
-	if _alive_count() == 1:
-		controls.set_message("BOOYAH! Kamu bertahan paling akhir.")
-
-func _on_player_defeated() -> void:
-	controls.set_message("KAMU TERSINGKIR  •  hasilkan damage dan coba lagi.")
-
-func _on_health_changed(value: float, maximum: float) -> void:
-	if controls != null:
-		controls.set_health(value, maximum)
-
-func _on_stamina_changed(value: float, maximum: float) -> void:
-	if controls != null:
-		controls.set_stamina(value, maximum)
-
-func _on_ammo_changed(loaded: int, reserve: int) -> void:
-	if controls != null:
-		controls.set_ammo(loaded, reserve)
-
-func _alive_count() -> int:
-	var total := 0 if player != null and player.is_dead else 1
-	for bot in bots:
-		if is_instance_valid(bot) and not bot.is_dead:
-			total += 1
-	return total
-
-func _refresh_hud() -> void:
-	if controls == null:
+func _on_attack(origin: Vector2, direction: Vector2, damage: int, reach: float) -> void:
+	if ended or not is_instance_valid(beast) or beast.state == beast.State.DEAD:
 		return
-	var remaining := maxi(0, ceili(zone_clock))
-	controls.set_status(_alive_count(), "ZONA %02d:%02d" % [remaining / 60, remaining % 60])
+	var offset := beast.global_position - origin
+	if offset.length() <= reach and absf(direction.angle_to(offset.normalized())) < 0.82:
+		beast.take_hit(damage)
+		shake_time = 0.12
+		shake_power = 5.0
+		_start_hitstop()
+
+func _start_hitstop() -> void:
+	if hitstop_active:
+		return
+	hitstop_active = true
+	hero.set_physics_process(false)
+	beast.set_physics_process(false)
+	await get_tree().create_timer(0.055, true, false, true).timeout
+	if is_instance_valid(hero):
+		hero.set_physics_process(true)
+	if is_instance_valid(beast) and beast.state != beast.State.DEAD:
+		beast.set_physics_process(true)
+	hitstop_active = false
+
+func _on_beast_hit(amount: int, origin: Vector2) -> void:
+	hero.take_damage(amount)
+	_add_float_text(hero.global_position, "-%d" % amount, Color(1.0, 0.35, 0.25))
+	shake_time = 0.18
+	shake_power = 7.0
+
+func _on_beast_damaged(position: Vector2, amount: int) -> void:
+	_add_float_text(position, str(amount), Color(1.0, 0.88, 0.47))
+	controls.set_beast_hp(beast.hp, beast.max_hp)
+
+func _on_hero_health(value: float, maximum: float) -> void:
+	controls.set_health(value, maximum)
+
+func _on_hero_stamina(value: float, maximum: float) -> void:
+	controls.set_stamina(value, maximum)
+
+func _on_potions(count: int) -> void:
+	if controls != null:
+		controls.set_potions(count)
+
+func _on_weapon(name: String) -> void:
+	if controls != null:
+		controls.set_weapon(name)
+
+func _on_hero_defeated() -> void:
+	ended = true
+	controls.set_message("KESATRIA TUMBANG  •  Coba lagi dan hindari aba-aba merah.", true)
+
+func _on_beast_defeated() -> void:
+	ended = true
+	controls.set_message("ASHMAW KALAH  •  Jalan kerajaan kembali aman!", true)
+
+func _add_float_text(point: Vector2, text: String, color: Color) -> void:
+	floating_texts.append({"position": point, "text": text, "color": color, "time": 0.8})
+
+func _restart() -> void:
+	get_tree().reload_current_scene()
+
+func _draw() -> void:
+	for entry in floating_texts:
+		var point: Vector2 = entry["position"]
+		var tint: Color = entry["color"]
+		draw_string(ThemeDB.fallback_font, point, str(entry["text"]), HORIZONTAL_ALIGNMENT_CENTER, -1, 25, tint)
