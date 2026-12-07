@@ -73,7 +73,7 @@ func _build_car() -> void:
 	_add_box(Vector3(0.0, 1.05, -1.23), Vector3(1.40, 0.43, 0.05), glass_mat)
 	_add_box(Vector3(0.0, 1.05, 0.91), Vector3(1.35, 0.42, 0.05), glass_mat)
 	_add_box(Vector3(0.0, 0.64, -2.02), Vector3(1.72, 0.14, 0.12), trim_mat)
-	_add_box(Vector3(0.0, 0.64, 2.02), Vector3(1.72, 0.14, 0.12), _material(Color(0.85, 0.16, 0.09)))
+	_add_box(Vector3(0.0, 0.64, 2.02), Vector3(1.72, 0.14, 0.12), _material(Color(0.85, 0.16, 0.09), 0.35))
 
 	for side in [-1.0, 1.0]:
 		for axle in [-1.35, 1.35]:
