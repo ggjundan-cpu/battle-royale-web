@@ -102,6 +102,12 @@ jobs:
           echo "DIAG PRESET"; head -24 game/export_presets.cfg
           echo "DIAG GAME"; ls game
           echo "DIAG SETTINGS"; cat ~/.config/godot/editor_settings-4.3.tres
+      - name: Tes jalan
+        run: |
+          cd game
+          timeout 90 godot --headless --quit-after 240 > ../run.log 2>&1 || true
+          tail -50 ../run.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" ../run.log; then echo "TES JALAN GAGAL: ada error script saat game dijalankan"; exit 1; fi
       - name: Export APK
         run: |
           JDK=$(dirname $(dirname $(readlink -f $(which javac))))
