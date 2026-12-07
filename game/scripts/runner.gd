@@ -301,7 +301,7 @@ func _draw_runner(size: Vector2) -> void:
 		var jump_progress: float = 1.0 - jump_timer / JUMP_DURATION
 		lift = sin(jump_progress * PI) * size.y * 0.18
 
-	draw_ellipse(Vector2(x, ground_y + 12.0), Vector2(size.x * 0.045, size.y * 0.018), Color(0.04, 0.06, 0.08, 0.38))
+	_draw_ellipse(Vector2(x, ground_y + 12.0), Vector2(size.x * 0.045, size.y * 0.018), Color(0.04, 0.06, 0.08, 0.38))
 	var body_y: float = ground_y - lift
 	if slide_timer > 0.0:
 		draw_rect(Rect2(x - 32.0, body_y - 28.0, 64.0, 25.0), Color(0.12, 0.70, 0.73))
@@ -333,3 +333,12 @@ func _draw_hud(size: Vector2) -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.04, 0.08, 0.70))
 		draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 250.0, size.y * 0.40), "LARI BERAKHIR", HORIZONTAL_ALIGNMENT_CENTER, 500.0, 42, Color(1.0, 0.84, 0.50))
 		draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 250.0, size.y * 0.48), "Jarak %dm   •   Koin %d" % [int(distance_m), coins], HORIZONTAL_ALIGNMENT_CENTER, 500.0, 25, Color.WHITE)
+func draw_ellipse(center: Vector2, radii: Vector2, tint: Color) -> void:
+	_draw_ellipse(center, radii, tint)
+
+func _draw_ellipse(center: Vector2, radii: Vector2, tint: Color) -> void:
+	var points: PackedVector2Array = PackedVector2Array()
+	for index in range(24):
+		var angle: float = TAU * float(index) / 24.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	draw_colored_polygon(points, tint)
