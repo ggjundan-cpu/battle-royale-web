@@ -92,7 +92,7 @@ func _build_lamps() -> void:
 	for index in range(7):
 		var z := 48.0 - float(index) * 16.0
 		for side in [-1.0, 1.0]:
-			var x := side * 6.0
+			var x: float = float(side) * 6.0
 			_box(self, Vector3(x, 2.2, z), Vector3(0.16, 4.4, 0.16), metal)
 			_box(self, Vector3(x + side * 0.52, 4.35, z), Vector3(1.1, 0.13, 0.18), metal)
 			_box(self, Vector3(x + side * 0.92, 4.24, z), Vector3(0.32, 0.18, 0.38), glow)
