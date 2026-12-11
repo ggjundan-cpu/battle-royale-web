@@ -1,32 +1,18 @@
-# LARI REL SENJA
+# Design: "City Legend" - Mini GTA 2D Top-Down
 
-## Ringkasan
-Game endless runner 2D landscape untuk Android. Pemain berlari melewati jalur rel di kota senja, menghindari rintangan, mengumpulkan koin, dan mengejar skor sejauh mungkin. Game memakai karakter serta visual orisinal buatan kode, tanpa mengambil karakter, logo, atau aset Subway Surfers.
+## Catatan Jujur
+- Godot 4.3 mobile 2D, tanpa aset eksternal (semua digambar via kode).
+- Tidak mungkin level "GTA 6 / dewa / 4K". Yang realistis: **top-down 2D open-world mini** dengan kota prosedural, mobil, NPC jalan, polisi, misi ambil/antar. Kualitas: game indie 2D solid.
 
-## Arah permainan
-- Permainan langsung dimulai di layar runner.
-- Tiga jalur, perpindahan kiri/kanan, lompat, dan merunduk.
-- Rintangan berupa penghalang, gerbong, dan palang rendah.
-- Koin menambah hitungan koleksi.
-- Kecepatan dan frekuensi rintangan meningkat perlahan.
-- Tabrakan mengakhiri lari; tombol coba lagi memulai ulang.
+## Fitur Modul
+1. **Modul 1 (sekarang)**: World + kota prosedural (jalan grid, bangunan, trotoar) + player jalan (joystick sentuh) + kamera follow.
+2. **Modul 2**: Mobil (masuk/keluar, fisika drift sederhana) + NPC pejalan + trafik mobil.
+3. **Modul 3**: HUD (uang, HP, minimap) + wanted level + polisi mengejar.
+4. **Modul 4**: Misi (ambil paket, antar ke titik), skor, save lokal.
 
-## Kontrol Android
-Tombol sentuh besar di bawah layar: KIRI, KANAN, LOMPAT, dan MERUNDUK. Semua input utama tersedia tanpa keyboard.
+## Visual
+- Jalan abu gelap, garis kuning, trotoar terang, bangunan warna variatif dengan jendela (rect), mobil kotak dengan jendela + lampu, player lingkaran dengan tubuh/tangan.
+- Malam hari: lampu jalan (glow circle), lampu mobil.
 
-## Visual dan audio
-Kota, jalur rel, karakter, rintangan, dan koin digambar melalui GDScript. Tidak memakai aset eksternal. Audio ditunda sampai tahap polish.
-
-## Tahapan
-- **M1, Runner dasar:** layar permainan, tiga jalur, karakter, tombol sentuh, rintangan, koin, skor, tabrakan, game over, dan coba lagi.
-- **M2, Variasi permainan:** pola rintangan yang lebih beragam, power-up, misi, dan bonus.
-- **M3, Polish:** animasi, efek visual, suara sederhana, tutorial, dan pengaturan.
-- **M4, Simpan dan build:** penyimpanan progres serta verifikasi build Android.
-
-## Kriteria penerimaan M1
-- Proyek memakai Godot 4.3 dan orientasi landscape.
-- Layar permainan dapat dijalankan dari `main.tscn`.
-- Kontrol sentuh dapat mengganti jalur, melompat, dan merunduk.
-- Koin dan rintangan bergerak menuju pemain.
-- Tabrakan mengakhiri permainan dan tombol coba lagi berfungsi.
-- Build Android berhasil dan APK terkirim.
+## Kontrol
+- Joystick virtual kiri (jalan/mobil), tombol Enter/Exit mobil kanan, tombol aksi.
